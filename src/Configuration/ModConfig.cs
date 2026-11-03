@@ -8,6 +8,7 @@ namespace VikingFoes.Configuration
         public static ConfigEntry<bool> EnableThematicDamageTypes { get; private set; } = null!;
         public static ConfigEntry<bool> EnableResistanceOverrides { get; private set; } = null!;
         public static ConfigEntry<bool> EnableHealthOverrides { get; private set; } = null!;
+        public static ConfigEntry<bool> EnableMonsterBleed { get; private set; } = null!;
 
         public static void Init(ConfigFile config)
         {
@@ -48,6 +49,16 @@ namespace VikingFoes.Configuration
                 true,
                 "Enables creature base health overrides (e.g. Boar base HP increased from 10 to 13).",
                 order: 70,
+                isAdminOnly: true
+            );
+
+            EnableMonsterBleed = Bind(
+                config,
+                "2 - Features",
+                "EnableMonsterBleed",
+                false,
+                "Enables creature attacks inflicting bleeding lacerations over time (e.g. Boar, Serpent, Wolf).",
+                order: 60,
                 isAdminOnly: true
             );
         }

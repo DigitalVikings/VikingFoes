@@ -28,6 +28,8 @@ namespace VikingFoes.Commands
             sb.AppendLine($"[VikingFoes] Profile: {def.PrefabName}");
             sb.AppendLine($"  - Base Health Override: {(def.OverrideBaseHealth.HasValue ? def.OverrideBaseHealth.Value.ToString("F0") : "Vanilla Default")}");
             sb.AppendLine($"  - Physical Damage Type: {(def.PhysicalDamageOverride.HasValue ? def.PhysicalDamageOverride.Value.ToString() : "Vanilla Default")}");
+            float cleave = def.Cleave ?? (VikingLib.Combat.Cleave.CreatureCleaveTable.TryGetCleave(def.PrefabName, out float c) ? c : 0.375f);
+            sb.AppendLine($"  - Multi-Target Cleave: {cleave * 100f:F0}% (Continuous scaling)");
 
             if (def.Resistances.Count > 0)
             {
@@ -41,6 +43,18 @@ namespace VikingFoes.Commands
             else
             {
                 sb.AppendLine("  - Continuous Resistances: None (Vanilla default)");
+            }
+
+            if (def.OnHitAfflictions.Count > 0)
+            {
+                sb.AppendLine("  - Status Afflictions:");
+                foreach (var aff in def.OnHitAfflictions)
+                {
+                    bool isBleed = string.Equals(aff.EffectNameOrId, VikingLib.StatusEffects.CanonicalStatusEffects.BleedId, System.StringComparison.OrdinalIgnoreCase);
+                    bool isEnabled = !isBleed || (VikingFoes.Configuration.ModConfig.EnableMonsterBleed != null && VikingFoes.Configuration.ModConfig.EnableMonsterBleed.Value);
+                    string status = isEnabled ? "Active" : "Disabled";
+                    sb.AppendLine($"      {aff.EffectNameOrId}: {aff.Value:F0} dmg over {aff.Duration:F0}s ({aff.Chance * 100:F0}% chance) [{status}]");
+                }
             }
 
             global::Console.instance?.Print(sb.ToString().TrimEnd());

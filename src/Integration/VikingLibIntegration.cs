@@ -3,6 +3,7 @@ using UnityEngine;
 using VikingFoes.Configuration;
 using VikingFoes.Registries;
 using VikingLib.Combat;
+using VikingLib.Combat.Cleave;
 using VikingLib.Combat.Defense;
 using VikingLib.Combat.Stagger;
 
@@ -29,13 +30,16 @@ namespace VikingFoes.Integration
             // 3. Register custom poise thresholds into VikingLib's CreatureStaggerTable
             RegisterPoiseProfiles();
 
-            // 4. Register Phase 2 AttackerModifier to convert physical damage types via ctx.ConvertDamage
+            // 4. Register custom cleave ratios into VikingLib's CreatureCleaveTable
+            RegisterCleaveProfiles();
+
+            // 5. Register Phase 2 AttackerModifier to convert physical damage types via ctx.ConvertDamage
             DamagePipeline.RegisterAttackerModifier(100, HandleMonsterAttackerModifier);
 
-            // 5. Register Phase 6 PostHitProcs to apply custom on-hit status afflictions via DamagePipeline.ApplyOnHitStatus
+            // 6. Register Phase 6 PostHitProcs to apply custom on-hit status afflictions via DamagePipeline.ApplyOnHitStatus
             DamagePipeline.RegisterHandler(DamagePhase.PostHitProcs, priority: 50, HandleMonsterPostHitProcs);
 
-            VikingFoesPlugin.Log?.LogInfo("[VikingFoes] Successfully hooked VikingLib DamagePipeline, EntityDefenseRegistry, and CreatureStaggerTable.");
+            VikingFoesPlugin.Log?.LogInfo("[VikingFoes] Successfully hooked VikingLib DamagePipeline, EntityDefenseRegistry, CreatureStaggerTable, and CreatureCleaveTable.");
         }
 
         private static void RegisterDefenses()
@@ -84,6 +88,18 @@ namespace VikingFoes.Integration
             }
         }
 
+        private static void RegisterCleaveProfiles()
+        {
+            foreach (var def in FoeRegistry.GetAll())
+            {
+                if (def.Cleave.HasValue)
+                {
+                    CreatureCleaveTable.Register(def.PrefabName, def.Cleave.Value);
+                    VikingFoesPlugin.Log?.LogDebug($"[VikingFoes] Registered cleave profile for '{def.PrefabName}': Cleave={def.Cleave.Value * 100f:F0}%");
+                }
+            }
+        }
+
         private static void HandleMonsterAttackerModifier(DamageContext ctx)
         {
             if (ModConfig.ModEnabled != null && (!ModConfig.ModEnabled.Value || !ModConfig.EnableThematicDamageTypes.Value)) return;
@@ -115,6 +131,12 @@ namespace VikingFoes.Integration
 
             foreach (var affliction in def.OnHitAfflictions)
             {
+                if (string.Equals(affliction.EffectNameOrId, VikingLib.StatusEffects.CanonicalStatusEffects.BleedId, StringComparison.OrdinalIgnoreCase)
+                    && (ModConfig.EnableMonsterBleed == null || !ModConfig.EnableMonsterBleed.Value))
+                {
+                    continue;
+                }
+
                 if (affliction.Chance < 1.0f && UnityEngine.Random.value > affliction.Chance) continue;
 
                 bool applied = DamagePipeline.ApplyOnHitStatus(

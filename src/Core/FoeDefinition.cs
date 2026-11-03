@@ -57,6 +57,12 @@ namespace VikingFoes.Core
         public bool HasNativeAnimation { get; set; } = true;
 
         /// <summary>
+        /// Optional multi-target cleave ratio (e.g. 1.0f for 100% cleave, meaning unmitigated damage across all targets).
+        /// If null, creature uses VikingLib's default table (bosses & large behemoths receive 100%, others receive 0.375f).
+        /// </summary>
+        public float? Cleave { get; set; }
+
+        /// <summary>
         /// Status afflictions inflicted by this foe upon striking a target.
         /// Applied via DamagePipeline.ApplyOnHitStatus.
         /// </summary>
@@ -93,6 +99,12 @@ namespace VikingFoes.Core
             PoiseThreshold = threshold;
             StaggerDurationMultiplier = durationMultiplier;
             HasNativeAnimation = hasNativeAnimation;
+            return this;
+        }
+
+        public FoeDefinition SetCleave(float cleave)
+        {
+            Cleave = Math.Max(0f, Math.Min(1.0f, cleave));
             return this;
         }
 
