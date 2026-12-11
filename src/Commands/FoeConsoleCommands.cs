@@ -28,6 +28,7 @@ namespace VikingFoes.Commands
             sb.AppendLine($"[VikingFoes] Profile: {def.PrefabName}");
             sb.AppendLine($"  - Base Health Override: {(def.OverrideBaseHealth.HasValue ? def.OverrideBaseHealth.Value.ToString("F0") : "Vanilla Default")}");
             sb.AppendLine($"  - Physical Damage Type: {(def.PhysicalDamageOverride.HasValue ? def.PhysicalDamageOverride.Value.ToString() : "Vanilla Default")}");
+            sb.AppendLine($"  - Outgoing Damage Multiplier: {(def.DamageMultiplier.HasValue ? $"{def.DamageMultiplier.Value:F2}x" : "Vanilla Default (1.00x)")}");
             float cleave = def.Cleave ?? (VikingLib.Combat.Cleave.CreatureCleaveTable.TryGetCleave(def.PrefabName, out float c) ? c : 0.375f);
             sb.AppendLine($"  - Multi-Target Cleave: {cleave * 100f:F0}% (Continuous scaling)");
 

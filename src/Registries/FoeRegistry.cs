@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using UnityEngine;
+using VikingFoes.Configuration;
 using VikingFoes.Core;
 using VikingLib.Combat;
 
@@ -23,6 +24,8 @@ namespace VikingFoes.Registries
                 ["SeaSerpent"] = "Serpent"
             };
 
+        private static bool _configHooked;
+
         static FoeRegistry()
         {
             InitDefaults();
@@ -30,7 +33,27 @@ namespace VikingFoes.Registries
 
         public static void Init()
         {
-            // Forces static constructor execution if not already triggered
+            // Forces static constructor execution if not already triggered, then syncs dynamic config values
+            SyncConfigOverrides();
+
+            if (!_configHooked && ModConfig.BatDamageMultiplier != null)
+            {
+                _configHooked = true;
+                ModConfig.BatDamageMultiplier.SettingChanged += OnBatDamageMultiplierChanged;
+            }
+        }
+
+        private static void SyncConfigOverrides()
+        {
+            if (ModConfig.BatDamageMultiplier != null && TryGet("Bat", out var batDef))
+            {
+                batDef.SetDamageMultiplier(ModConfig.BatDamageMultiplier.Value);
+            }
+        }
+
+        private static void OnBatDamageMultiplierChanged(object sender, EventArgs e)
+        {
+            SyncConfigOverrides();
         }
 
         /// <summary>
@@ -283,6 +306,26 @@ namespace VikingFoes.Registries
                 .SetResistance(DamageType.Frost, 0.75f)
                 .SetPoiseThreshold(65f)
                 .AddOnHitAffliction(VikingLib.StatusEffects.CanonicalStatusEffects.BleedId, value: 10f, duration: 5f, chance: 0.60f));
+
+            // =========================================================================
+            // 13. BAT (Frost Cave Swarm)
+            // - Outgoing damage reduced by 25% by default (0.75x: 20 -> 15 base Slash) for VikingLib's armor model
+            // - Configurable via ModConfig.BatDamageMultiplier
+            // =========================================================================
+            float batDamageMult = ModConfig.BatDamageMultiplier != null ? ModConfig.BatDamageMultiplier.Value : 0.75f;
+            Register(new FoeDefinition("Bat")
+                .SetDamageMultiplier(batDamageMult));
+
+            // =========================================================================
+            // 14. EIKTHYR (Meadows Forsaken)
+            // - Increase HP 500 -> 600 (+20%)
+            // - Cushions blunt impacts (0.75x Blunt)
+            // - Vulnerable to piercing strikes (1.25x Pierce)
+            // =========================================================================
+            Register(new FoeDefinition("Eikthyr")
+                .SetBaseHealth(600f)
+                .SetResistance(DamageType.Blunt, 0.75f)
+                .SetResistance(DamageType.Pierce, 1.25f));
         }
     }
 }

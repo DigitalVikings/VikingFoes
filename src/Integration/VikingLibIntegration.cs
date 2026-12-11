@@ -102,21 +102,36 @@ namespace VikingFoes.Integration
 
         private static void HandleMonsterAttackerModifier(DamageContext ctx)
         {
-            if (ModConfig.ModEnabled != null && (!ModConfig.ModEnabled.Value || !ModConfig.EnableThematicDamageTypes.Value)) return;
+            if (ModConfig.ModEnabled != null && !ModConfig.ModEnabled.Value) return;
             if (ctx.Attacker == null || ctx.Attacker.IsPlayer()) return;
 
             string prefab = FoeRegistry.GetCleanPrefabName(ctx.Attacker);
-            if (!FoeRegistry.TryGet(prefab, out var def) || !def.PhysicalDamageOverride.HasValue) return;
+            if (!FoeRegistry.TryGet(prefab, out var def)) return;
 
-            DamageType targetType = def.PhysicalDamageOverride.Value;
-            DamageType[] physTypes = new[] { DamageType.Blunt, DamageType.Slash, DamageType.Pierce };
-
-            foreach (var pt in physTypes)
+            if (def.PhysicalDamageOverride.HasValue
+                && (ModConfig.EnableThematicDamageTypes == null || ModConfig.EnableThematicDamageTypes.Value))
             {
-                if (pt != targetType && ctx.GetDamage(pt) > 0.001f)
+                DamageType targetType = def.PhysicalDamageOverride.Value;
+                DamageType[] physTypes = new[] { DamageType.Blunt, DamageType.Slash, DamageType.Pierce };
+
+                foreach (var pt in physTypes)
                 {
-                    ctx.ConvertDamage(pt, targetType, 1.0f, $"{prefab} {targetType} Strike");
+                    if (pt != targetType && ctx.GetDamage(pt) > 0.001f)
+                    {
+                        ctx.ConvertDamage(pt, targetType, 1.0f, $"{prefab} {targetType} Strike");
+                    }
                 }
+            }
+
+            float? damageMultiplier = def.DamageMultiplier;
+            if (string.Equals(prefab, "Bat", StringComparison.OrdinalIgnoreCase) && ModConfig.BatDamageMultiplier != null)
+            {
+                damageMultiplier = ModConfig.BatDamageMultiplier.Value;
+            }
+
+            if (damageMultiplier.HasValue && Math.Abs(damageMultiplier.Value - 1.0f) > 0.0001f)
+            {
+                ctx.AddMultiplier(damageMultiplier.Value, $"{prefab} Damage Scaling");
             }
         }
 

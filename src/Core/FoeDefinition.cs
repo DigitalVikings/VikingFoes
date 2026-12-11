@@ -25,6 +25,12 @@ namespace VikingFoes.Core
         public DamageType? PhysicalDamageOverride { get; set; }
 
         /// <summary>
+        /// Optional outgoing damage multiplier (e.g. 0.75f for 25% damage reduction).
+        /// Applied as a Tier 3 multiplier in VikingLib's DamagePipeline AttackerModifiers phase.
+        /// </summary>
+        public float? DamageMultiplier { get; set; }
+
+        /// <summary>
         /// Continuous float damage resistance multipliers (e.g. Pierce = 1.25f for 25% extra pierce damage taken).
         /// Registered directly into VikingLib's EntityDefenseRegistry.
         /// </summary>
@@ -85,6 +91,12 @@ namespace VikingFoes.Core
         public FoeDefinition SetPhysicalDamageType(DamageType type)
         {
             PhysicalDamageOverride = type;
+            return this;
+        }
+
+        public FoeDefinition SetDamageMultiplier(float multiplier)
+        {
+            DamageMultiplier = Math.Max(0f, multiplier);
             return this;
         }
 

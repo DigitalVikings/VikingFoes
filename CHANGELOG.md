@@ -2,6 +2,13 @@
 
 All notable changes to **VikingFoes** will be documented in this file.
 
+## [0.2.1] - 2026-12-11
+
+### Changed
+- **VikingLib 0.5.0 Alignment**: Updated to require VikingLib 0.5.0 and standardized Jotunn as a required dependency for reliable multiplayer config syncing.
+- **Configuration & Migration**: Switched to shared configuration helpers with automatic cleanup of deprecated entries for cleaner server and client config files.
+- **Creature Combat Sync**: Streamlined enemy combat stat and bleed integration with VikingLib for smoother progression tuning.
+
 ## [0.2.0] - 2026-11-03
 
 ### Added
